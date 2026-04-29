@@ -358,11 +358,10 @@
   }
 
   .bossPowerTile::after {
-    content: "BOSS";
+    content: "🧑‍💼";
     position: absolute;
-    color: #ffd800;
-    font-size: 15px;
-    letter-spacing: 1px;
+    font-size: 30px;
+    filter: drop-shadow(0 2px 0 #000);
   }
 
   .hintTile::before {
@@ -376,16 +375,16 @@
     font-size: 30px;
   }
 
+  .bossed::before {
+    background: #161616;
+    border-color: #ffd800;
+  }
+
   .bossed::after {
-    content: "BOSS";
+    content: "🧑‍💼";
     position: absolute;
-    bottom: 1px;
-    right: 1px;
-    font-size: 9px;
-    background: #111;
-    color: #ffd800;
-    padding: 1px 3px;
-    border-radius: 4px;
+    font-size: 30px;
+    filter: drop-shadow(0 2px 0 #000);
   }
 
   .control {
@@ -634,6 +633,7 @@ let bonus = animals[0];
 let busy = false;
 let down = null;
 let hintCells = [];
+let bossPendingNextRound = false;
 
 const $ = (id) => document.getElementById(id);
 const rand = (n) => Math.floor(Math.random() * n);
@@ -683,6 +683,7 @@ function startGame(nextMode) {
   atk = 0;
   def = 0;
   round = 1;
+  bossPendingNextRound = false;
 
   $("menu").classList.add("hidden");
   $("over").classList.add("hidden");
@@ -745,6 +746,7 @@ function nextRoundOrEnd() {
 
   setBonus();
   makeBoard();
+  applyPendingBossIfNeeded();
   time = 30;
   renderTime();
 }
@@ -843,7 +845,7 @@ function getTileText(tile) {
     return "🌈";
   }
 
-  if (tile.special !== "normal" && tile.special !== "bossed") {
+  if (tile.special !== "normal") {
     return "";
   }
 
@@ -911,6 +913,11 @@ function handleTileTap(r, c) {
 
   if (tile.special === "bossPower") {
     activateBossPower(r, c);
+    return;
+  }
+
+  if (tile.special === "bossed") {
+    activateBossedTile(r, c);
     return;
   }
 
@@ -1162,13 +1169,31 @@ function activateBossPower(r, c) {
   board[r][c] = null;
   dropAndFill();
 
+  bossPendingNextRound = true;
+  render();
+  floatText("NEXT BOSS");
+  $("msg").textContent = "老闆效果已啟動：下回合才會出現老闆磚";
+  ensurePlayable();
+}
+
+function applyPendingBossIfNeeded() {
+  if (!bossPendingNextRound) return;
+
+  bossPendingNextRound = false;
+  placeBossTiles();
+  render();
+  floatText("BOSS!");
+  $("msg").textContent = `加成動物：${bonus.name}，本回合出現老闆磚`;
+}
+
+function placeBossTiles() {
   const normalCells = [];
 
   for (let row = 0; row < N; row += 1) {
     for (let col = 0; col < N; col += 1) {
       const tile = board[row][col];
 
-      if (tile.special === "normal") {
+      if (tile && tile.special === "normal") {
         normalCells.push({ r: row, c: col });
       }
     }
@@ -1179,11 +1204,21 @@ function activateBossPower(r, c) {
   for (let i = 0; i < count && normalCells.length > 0; i += 1) {
     const index = rand(normalCells.length);
     const cell = normalCells.splice(index, 1)[0];
-    board[cell.r][cell.c].special = "bossed";
-  }
 
+    board[cell.r][cell.c] = {
+      animal: null,
+      special: "bossed"
+    };
+  }
+}
+
+function activateBossedTile(r, c) {
+  if (busy) return;
+
+  board[r][c] = null;
+  dropAndFill();
   render();
-  floatText("BOSS!");
+  floatText("0");
   ensurePlayable();
 }
 
