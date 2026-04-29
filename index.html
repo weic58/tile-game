@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>Tile Game</title>
+<style>
+  :root {
+    --w: min(100vw, 460px);
+    --bg1: #ffc400;
+    --bg2: #ff9f00;
+    --brown: #7b2f00;
+    --cream: #fffbe6;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+    background: #111;
+    font-family: Impact, "Arial Black", system-ui, sans-serif;
+    overflow: hidden;
+    color: #fff;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .phone {
+    position: relative;
+    width: var(--w);
+    height: min(100vh, calc(var(--w) * 2.164));
+    max-height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(
+      90deg,
+      var(--bg1) 0 12.5%,
+      var(--bg2) 12.5% 25%,
+      var(--bg1) 25% 37.5%,
+      var(--bg2) 37.5% 50%,
+      var(--bg1) 50% 62.5%,
+      var(--bg2) 62.5% 75%,
+      var(--bg1) 75% 87.5%,
+      var(--bg2) 87.5%
+    );
+    box-shadow: 0 0 0 4px #000;
+  }
+
+  .phone::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent 0 calc(var(--w) * .076),
+      rgba(255,255,255,.12) calc(var(--w) * .076) calc(var(--w) * .152)
+    );
+    pointer-events: none;
+  }
+
+  .screen {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    z-index: 1;
+  }
+
+  .topSpace {
+    height: 7.7%;
+  }
+
+  .scorePanel {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    z-index: 10;
+    display: flex;
+    gap: 6px;
+  }
+
+  .scoreBox {
+    background: #151515;
+    border: 3px solid #ffeb24;
+    color: #fff;
+    padding: 2px 6px;
+    font-size: 13px;
+    line-height: 16px;
+    text-shadow: 1px 1px #000;
+  }
+
+  .scoreBox b {
+    color: #43eeff;
+  }
+
+  .battle {
+    height: 25.5%;
+    border-top: 4px solid #3b1200;
+    border-bottom: 4px solid #3b1200;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #13b8ef;
+    position: relative;
+  }
+
+  .stage {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(#0b1027 0 70%, #332245 70%);
+  }
+
+  .stage.enemy {
+    background: linear-gradient(#11b9ef 0 66%, #ffcd72 66%);
+  }
+
+  .stage::after,
+  .stage.enemy::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 22%;
+    background: repeating-linear-gradient(45deg, #efd7a1 0 20px, #dcb56b 20px 40px);
+    opacity: .65;
+  }
+
+  .castle {
+    position: absolute;
+    left: 4%;
+    top: 20%;
+    font-size: 74px;
+    filter: drop-shadow(0 3px 0 #000);
+  }
+
+  .hero {
+    position: absolute;
+    left: 26%;
+    bottom: 14%;
+    font-size: 60px;
+    filter: drop-shadow(0 4px 0 #000);
+  }
+
+  .enemy .hero {
+    left: auto;
+    right: 12%;
+    font-size: 58px;
+  }
+
+  .enemy .hero.first {
+    right: 38%;
+  }
+
+  .badge {
+    display: none;
+    position: absolute;
+    top: 20%;
+    font-size: 13px;
+    background: #151515;
+    border: 2px solid #ca2a45;
+    color: #fff;
+    padding: 1px 5px;
+    letter-spacing: 1px;
+    text-shadow: 1px 1px #000;
+  }
+
+  .badge.r {
+    left: 8%;
+  }
+
+  .badge.d {
+    right: 28%;
+    border-color: #54ecff;
+  }
+
+  .smallSq {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 3px solid #ffe100;
+    margin-left: 8px;
+    vertical-align: -1px;
+  }
+
+  .roundBox {
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    transform: translateX(-50%);
+    background: #fff6d2;
+    border: 4px solid #8b3600;
+    border-radius: 24px 24px 0 0;
+    min-width: 86px;
+    text-align: center;
+    z-index: 4;
+    box-shadow: 0 -2px 0 #000 inset;
+  }
+
+  .roundLabel {
+    font-size: 14px;
+    line-height: 14px;
+    background: #281b1b;
+    color: #ffeb29;
+    border: 2px solid #ffbb00;
+    display: inline-block;
+    padding: 0 4px;
+    transform: translateY(-8px);
+  }
+
+  .timer {
+    font-size: 45px;
+    line-height: 40px;
+    color: #ffe328;
+    text-shadow: 3px 0 #752400, -3px 0 #752400, 0 3px #752400, 0 -3px #752400, 3px 3px #000;
+    margin-top: -10px;
+  }
+
+  .hpRow {
+    position: absolute;
+    left: 3%;
+    right: 3%;
+    bottom: 3%;
+    height: 17px;
+    background: #fa1d39;
+    border: 3px solid #6c2600;
+  }
+
+  .hpRow .fill {
+    height: 100%;
+    width: 78%;
+    background: #51f217;
+  }
+
+  .enemy .hpRow .fill {
+    width: 100%;
+  }
+
+  .closeBtn {
+    position: absolute;
+    right: 5%;
+    top: 8%;
+    width: 40px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(#ff84ff, #d500d9);
+    border: 4px solid #542000;
+    color: #ffec22;
+    font-size: 30px;
+    line-height: 26px;
+    text-align: center;
+    text-shadow: 2px 2px #000;
+    z-index: 5;
+  }
+
+  .boardWrap {
+    height: 47.8%;
+    background: #fffde9;
+    border-bottom: 4px solid #6f2500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: filter .25s;
+  }
+
+  .boardWrap.gray {
+    filter: grayscale(1) contrast(1.05);
+  }
+
+  .board {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    background: #fff9db;
+    touch-action: none;
+  }
+
+  .tile {
+    position: relative;
+    margin: 2px;
+    border-radius: 7px;
+    background: #fff4be;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    transition: transform .12s, opacity .15s;
+    filter: drop-shadow(0 2px 0 #222);
+    border: 2px solid rgba(0,0,0,.08);
+  }
+
+  .tile.selected {
+    outline: 4px solid #00eaff;
+    z-index: 3;
+  }
+
+  .tile.hintMove {
+    animation: breathe .75s infinite alternate;
+    z-index: 5;
+  }
+
+  @keyframes breathe {
+    from {
+      transform: translateY(0) scale(1);
+    }
+    to {
+      transform: translateY(-7px) scale(1.08);
+    }
+  }
+
+  .tile::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 4px solid var(--c, #f00);
+    border-radius: 6px;
+    background: var(--g, transparent);
+    z-index: -1;
+  }
+
+  .lion { --c: #e61d35; }
+  .monkey { --c: #e61d35; }
+  .panda { --c: #222; }
+  .hippo { --c: #9c55d9; }
+  .elephant { --c: #3c97e6; }
+  .croc { --c: #39d02f; }
+  .giraffe { --c: #ffe22d; }
+
+  .rainbowTile::before {
+    background: #22e65a;
+    border-color: #0f9a35;
+  }
+
+  .paintTile::before {
+    background: linear-gradient(135deg, #fff, #999, #111);
+    border-color: #fff;
+  }
+
+  .paintTile::after {
+    content: "🎨";
+    position: absolute;
+    font-size: 30px;
+  }
+
+  .bossPowerTile::before {
+    background: #161616;
+    border-color: #ffd800;
+  }
+
+  .bossPowerTile::after {
+    content: "BOSS";
+    position: absolute;
+    color: #ffd800;
+    font-size: 15px;
+    letter-spacing: 1px;
+  }
+
+  .hintTile::before {
+    background: #ecf8ff;
+    border-color: #28cfff;
+  }
+
+  .hintTile::after {
+    content: "🔍";
+    position: absolute;
+    font-size: 30px;
+  }
+
+  .bossed::after {
+    content: "BOSS";
+    position: absolute;
+    bottom: 1px;
+    right: 1px;
+    font-size: 9px;
+    background: #111;
+    color: #ffd800;
+    padding: 1px 3px;
+    border-radius: 4px;
+  }
+
+  .control {
+    height: 19%;
+    position: relative;
+    background: linear-gradient(
+      90deg,
+      var(--bg1) 0 12.5%,
+      var(--bg2) 12.5% 25%,
+      var(--bg1) 25% 37.5%,
+      var(--bg2) 37.5% 50%,
+      var(--bg1) 50% 62.5%,
+      var(--bg2) 62.5% 75%,
+      var(--bg1) 75% 87.5%,
+      var(--bg2) 87.5%
+    );
+    padding: 12px 10px 0;
+    text-align: center;
+  }
+
+  .bonusOnly {
+    width: 58px;
+    height: 50px;
+    margin: 0 auto;
+    border: 4px solid #732400;
+    border-radius: 8px;
+    background: #fff;
+    color: #111;
+    font-size: 30px;
+    line-height: 42px;
+    box-shadow: 0 0 0 3px #fff6d2;
+  }
+
+  .btnRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 12px;
+  }
+
+  .btn {
+    height: 45px;
+    border-radius: 9px;
+    border: 4px solid #6d2900;
+    box-shadow: 0 4px 0 #000;
+    background: linear-gradient(#77ffff, #08cbe9);
+    font-size: 24px;
+    color: #fff;
+    text-shadow: 2px 2px #063;
+  }
+
+  .btn.pink {
+    background: linear-gradient(#ff9aff, #f000df);
+    text-shadow: 2px 2px #600;
+  }
+
+  .grass {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 45%;
+    background: linear-gradient(#63f000, #03b809);
+    z-index: 0;
+  }
+
+  .grass::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -16px;
+    height: 32px;
+    background: linear-gradient(135deg, transparent 25%, #fff 25% 35%, transparent 35%) 0 0 / 46px 32px repeat-x;
+  }
+
+  .control > *:not(.grass) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .menu,
+  .over {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,.74);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 380px;
+    background: #fff6d2;
+    border: 5px solid #7b2d00;
+    border-radius: 20px;
+    padding: 22px;
+    text-align: center;
+    color: #431a00;
+    box-shadow: 0 7px 0 #000;
+  }
+
+  .title {
+    font-size: 42px;
+    color: #ffb400;
+    text-shadow: 3px 0 #722500, -3px 0 #722500, 0 3px #722500, 0 -3px #722500, 3px 3px #000;
+    margin-bottom: 10px;
+  }
+
+  .menuBtn {
+    width: 100%;
+    height: 54px;
+    margin: 8px 0;
+    border-radius: 14px;
+    border: 4px solid #762600;
+    background: linear-gradient(#58fff8, #00bfe0);
+    font-size: 23px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 2px 2px #006;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .msg {
+    font-family: system-ui, sans-serif;
+    font-weight: 900;
+    margin-top: 10px;
+    color: #6b2500;
+  }
+
+  .comboText {
+    position: absolute;
+    left: 50%;
+    top: 33%;
+    transform: translateX(-50%);
+    font-size: 36px;
+    color: #fff624;
+    text-shadow: 3px 3px #702600;
+    z-index: 9;
+    pointer-events: none;
+    animation: fly .7s forwards;
+  }
+
+  @keyframes fly {
+    to {
+      transform: translate(-50%, -35px) scale(1.1);
+      opacity: 0;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="screen">
+    <div class="topSpace"></div>
+
+    <section class="battle">
+      <div class="scorePanel">
+        <div class="scoreBox">ATK <b id="atk">0</b></div>
+        <div class="scoreBox">DEF <b id="def">0</b></div>
+      </div>
+
+      <div class="stage">
+        <div class="badge r">ATK <span class="smallSq"></span></div>
+        <div class="badge d">DEF <span class="smallSq"></span></div>
+        <div class="castle">🏛️</div>
+        <div class="hero">🧑‍🎤</div>
+        <div class="hpRow"><div class="fill" id="playerBar"></div></div>
+      </div>
+
+      <div class="stage enemy">
+        <button class="closeBtn" onclick="showMenu()">×</button>
+        <div class="hero first">🐼</div>
+        <div class="hero">🐵</div>
+        <div class="hpRow"><div class="fill"></div></div>
+      </div>
+
+      <div class="roundBox">
+        <div class="roundLabel" id="roundLabel">Round 1</div>
+        <div class="timer" id="timer">30</div>
+      </div>
+    </section>
+
+    <section class="boardWrap" id="boardWrap">
+      <div id="board" class="board"></div>
+    </section>
+
+    <section class="control">
+      <div class="grass"></div>
+      <div class="bonusOnly" id="bonusIcon">🦁</div>
+      <div class="btnRow">
+        <button class="btn" onclick="shuffleBoard()">↻</button>
+        <button class="btn pink" onclick="toggleSound()">♪</button>
+      </div>
+      <div class="msg" id="msg">指定動物加 ATK + DEF</div>
+    </section>
+  </div>
+
+  <div class="menu" id="menu">
+    <div class="panel">
+      <div class="title">Tile Game</div>
+      <button class="menuBtn" onclick="startGame('normal')">一般模式</button>
+      <button class="menuBtn" onclick="startGame('practice')">練習模式</button>
+      <div class="msg">拖曳相鄰動物，三個以上連線消除。特殊磚點擊觸發。</div>
+    </div>
+  </div>
+
+  <div class="over hidden" id="over">
+    <div class="panel">
+      <div class="title">Result</div>
+      <div id="resultText" class="msg"></div>
+      <button class="menuBtn" onclick="showMenu()">回主畫面</button>
+      <button class="menuBtn" onclick="startGame(mode)">再玩一次</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const N = 8;
+
+const animals = [
+  { id: "lion", icon: "🦁", type: "atk", name: "獅子" },
+  { id: "monkey", icon: "🐵", type: "atk", name: "猴子" },
+  { id: "panda", icon: "🐼", type: "atk", name: "熊貓" },
+  { id: "hippo", icon: "🦛", type: "def", name: "河馬" },
+  { id: "elephant", icon: "🐘", type: "def", name: "大象" },
+  { id: "croc", icon: "🐊", type: "atk", name: "鱷魚" },
+  { id: "giraffe", icon: "🦒", type: "atk", name: "長頸鹿" }
+];
+
+let board = [];
+let selected = null;
+let atk = 0;
+let def = 0;
+let round = 1;
+let time = 30;
+let timerId = null;
+let mode = "normal";
+let bonus = animals[0];
+let busy = false;
+let down = null;
+let hintCells = [];
+
+const $ = (id) => document.getElementById(id);
+const rand = (n) => Math.floor(Math.random() * n);
+const cellKey = (r, c) => `${r},${c}`;
+
+function animalOf(id) {
+  return animals.find((animal) => animal.id === id);
+}
+
+function randomAnimalId() {
+  return animals[rand(animals.length)].id;
+}
+
+function randomTile() {
+  const x = Math.random();
+
+  // 特殊磚出現率刻意壓低，避免整盤太常被道具干擾。
+  if (x < 0.008) {
+    return {
+      animal: null,
+      special: "rainbow"
+    };
+  }
+
+  if (x < 0.014) {
+    return {
+      animal: null,
+      special: "paint"
+    };
+  }
+
+  if (x < 0.020) {
+    return {
+      animal: null,
+      special: "hint"
+    };
+  }
+
+  return {
+    animal: randomAnimalId(),
+    special: "normal"
+  };
+}
+
+function startGame(nextMode) {
+  mode = nextMode;
+  atk = 0;
+  def = 0;
+  round = 1;
+
+  $("menu").classList.add("hidden");
+  $("over").classList.add("hidden");
+  $("boardWrap").classList.remove("gray");
+
+  clearInterval(timerId);
+  setBonus();
+  updateStats();
+  makeBoard();
+  startTimer();
+}
+
+function showMenu() {
+  clearInterval(timerId);
+  $("menu").classList.remove("hidden");
+  $("over").classList.add("hidden");
+  $("boardWrap").classList.remove("gray");
+}
+
+function setBonus() {
+  bonus = animals[rand(animals.length)];
+  $("bonusIcon").textContent = bonus.icon;
+  $("msg").textContent = `加成動物：${bonus.name}，消除時 ATK + DEF`;
+}
+
+function startTimer() {
+  time = 30;
+  renderTime();
+
+  clearInterval(timerId);
+
+  timerId = setInterval(() => {
+    time -= 1;
+    renderTime();
+
+    if (time <= 10) {
+      $("boardWrap").classList.remove("gray");
+    }
+
+    if (time <= 0) {
+      nextRoundOrEnd();
+    }
+  }, 1000);
+}
+
+function renderTime() {
+  $("timer").textContent = time;
+  $("roundLabel").textContent = mode === "practice" ? "Practice" : `Round ${round}`;
+}
+
+function nextRoundOrEnd() {
+  if (mode === "normal") {
+    round += 1;
+
+    if (round > 5) {
+      endGame();
+      return;
+    }
+  }
+
+  setBonus();
+  makeBoard();
+  time = 30;
+  renderTime();
+}
+
+function makeBoard() {
+  do {
+    board = Array.from({ length: N }, () => {
+      return Array.from({ length: N }, randomTile);
+    });
+
+    maybePlaceBossPowerTile();
+  } while (findMatches().length > 0 || !findMove());
+
+  render();
+}
+
+function maybePlaceBossPowerTile() {
+  if (Math.random() > 0.2) return;
+
+  const emptyCandidates = [];
+
+  for (let r = 0; r < N; r += 1) {
+    for (let c = 0; c < N; c += 1) {
+      emptyCandidates.push({ r, c });
+    }
+  }
+
+  const spot = emptyCandidates[rand(emptyCandidates.length)];
+
+  board[spot.r][spot.c] = {
+    animal: null,
+    special: "bossPower"
+  };
+}
+
+function render() {
+  const boardEl = $("board");
+  boardEl.innerHTML = "";
+
+  for (let r = 0; r < N; r += 1) {
+    for (let c = 0; c < N; c += 1) {
+      const tile = board[r][c];
+      const tileEl = document.createElement("div");
+
+      tileEl.className = getTileClass(tile, r, c);
+      tileEl.textContent = getTileText(tile);
+      tileEl.dataset.r = r;
+      tileEl.dataset.c = c;
+      tileEl.onpointerdown = onTilePointerDown;
+
+      boardEl.appendChild(tileEl);
+    }
+  }
+}
+
+function getTileClass(tile, r, c) {
+  const classes = ["tile"];
+
+  if (tile.animal) {
+    classes.push(tile.animal);
+  }
+
+  if (tile.special === "rainbow") {
+    classes.push("rainbowTile");
+  }
+
+  if (tile.special === "paint") {
+    classes.push("paintTile");
+  }
+
+  if (tile.special === "bossPower") {
+    classes.push("bossPowerTile");
+  }
+
+  if (tile.special === "hint") {
+    classes.push("hintTile");
+  }
+
+  if (tile.special === "bossed") {
+    classes.push("bossed");
+  }
+
+  if (selected && selected.r === r && selected.c === c) {
+    classes.push("selected");
+  }
+
+  if (hintCells.some((cell) => cell.r === r && cell.c === c)) {
+    classes.push("hintMove");
+  }
+
+  return classes.join(" ");
+}
+
+function getTileText(tile) {
+  if (tile.special === "rainbow") {
+    return "🌈";
+  }
+
+  if (tile.special !== "normal" && tile.special !== "bossed") {
+    return "";
+  }
+
+  return animalOf(tile.animal).icon;
+}
+
+function onTilePointerDown(event) {
+  if (busy) return;
+
+  const r = Number(event.currentTarget.dataset.r);
+  const c = Number(event.currentTarget.dataset.c);
+
+  down = {
+    r,
+    c,
+    x: event.clientX,
+    y: event.clientY
+  };
+
+  event.currentTarget.setPointerCapture?.(event.pointerId);
+  event.currentTarget.onpointerup = onTilePointerUp;
+}
+
+function onTilePointerUp(event) {
+  if (!down || busy) return;
+
+  const dx = event.clientX - down.x;
+  const dy = event.clientY - down.y;
+  const moved = Math.abs(dx) + Math.abs(dy);
+
+  if (moved < 12) {
+    handleTileTap(down.r, down.c);
+    down = null;
+    return;
+  }
+
+  let targetR = down.r;
+  let targetC = down.c;
+
+  if (Math.abs(dx) > Math.abs(dy)) {
+    targetC += dx > 0 ? 1 : -1;
+  } else {
+    targetR += dy > 0 ? 1 : -1;
+  }
+
+  if (isInside(targetR, targetC)) {
+    trySwap(down.r, down.c, targetR, targetC);
+  }
+
+  down = null;
+}
+
+function handleTileTap(r, c) {
+  const tile = board[r][c];
+
+  if (tile.special === "rainbow") {
+    activateRainbow(r, c);
+    return;
+  }
+
+  if (tile.special === "paint") {
+    activatePaint(r, c);
+    return;
+  }
+
+  if (tile.special === "bossPower") {
+    activateBossPower(r, c);
+    return;
+  }
+
+  if (tile.special === "hint") {
+    activateHint(r, c);
+    return;
+  }
+
+  if (selected && selected.r === r && selected.c === c) {
+    selected = null;
+  } else {
+    selected = { r, c };
+  }
+
+  render();
+}
+
+function isInside(r, c) {
+  return r >= 0 && r < N && c >= 0 && c < N;
+}
+
+async function trySwap(r1, c1, r2, c2) {
+  swapTiles(r1, c1, r2, c2);
+
+  const matches = findMatches();
+
+  if (matches.length === 0) {
+    swapTiles(r1, c1, r2, c2);
+    render();
+    return;
+  }
+
+  await resolveMatches(matches);
+}
+
+function swapTiles(r1, c1, r2, c2) {
+  const temp = board[r1][c1];
+  board[r1][c1] = board[r2][c2];
+  board[r2][c2] = temp;
+
+  selected = null;
+  clearHint();
+  render();
+}
+
+function findMatches() {
+  const cells = new Set();
+
+  for (let r = 0; r < N; r += 1) {
+    let runStart = 0;
+    let runAnimal = board[r][0].animal;
+
+    for (let c = 1; c <= N; c += 1) {
+      const currentAnimal = c < N ? board[r][c].animal : null;
+
+      if (currentAnimal && currentAnimal === runAnimal) {
+        continue;
+      }
+
+      const runLength = c - runStart;
+
+      if (runAnimal && runLength >= 3) {
+        for (let k = runStart; k < c; k += 1) {
+          cells.add(cellKey(r, k));
+        }
+      }
+
+      runStart = c;
+      runAnimal = currentAnimal;
+    }
+  }
+
+  for (let c = 0; c < N; c += 1) {
+    let runStart = 0;
+    let runAnimal = board[0][c].animal;
+
+    for (let r = 1; r <= N; r += 1) {
+      const currentAnimal = r < N ? board[r][c].animal : null;
+
+      if (currentAnimal && currentAnimal === runAnimal) {
+        continue;
+      }
+
+      const runLength = r - runStart;
+
+      if (runAnimal && runLength >= 3) {
+        for (let k = runStart; k < r; k += 1) {
+          cells.add(cellKey(k, c));
+        }
+      }
+
+      runStart = r;
+      runAnimal = currentAnimal;
+    }
+  }
+
+  return Array.from(cells).map((cell) => {
+    const [r, c] = cell.split(",").map(Number);
+    return { r, c };
+  });
+}
+
+async function resolveMatches(cells) {
+  busy = true;
+
+  while (cells.length > 0) {
+    scoreCells(cells);
+    removeCells(cells);
+    await wait(140);
+    dropAndFill();
+    render();
+    await wait(140);
+    cells = findMatches();
+  }
+
+  busy = false;
+  ensurePlayable();
+}
+
+function scoreCells(cells) {
+  let addAtk = 0;
+  let addDef = 0;
+
+  for (const cell of cells) {
+    const tile = board[cell.r][cell.c];
+
+    if (!tile || !tile.animal) continue;
+    if (tile.special === "bossed") continue;
+
+    const animal = animalOf(tile.animal);
+
+    // 基本分：消幾個就幾分。
+    // 例如三消就是 3 分，不再使用 10 分制。
+    if (animal.type === "atk") {
+      addAtk += 1;
+    } else {
+      addDef += 1;
+    }
+
+    // 加成動物：額外同時加 ATK 與 DEF。
+    if (animal.id === bonus.id) {
+      addAtk += 1;
+      addDef += 1;
+    }
+  }
+
+  atk += addAtk;
+  def += addDef;
+
+  updateStats();
+
+  if (addAtk + addDef > 0) {
+    floatText(`+${addAtk + addDef}`);
+  }
+}
+
+function removeCells(cells) {
+  for (const cell of cells) {
+    board[cell.r][cell.c] = null;
+  }
+}
+
+function dropAndFill() {
+  for (let c = 0; c < N; c += 1) {
+    const column = [];
+
+    for (let r = N - 1; r >= 0; r -= 1) {
+      if (board[r][c]) {
+        column.push(board[r][c]);
+      }
+    }
+
+    for (let r = N - 1; r >= 0; r -= 1) {
+      board[r][c] = column[N - 1 - r] || randomTile();
+    }
+  }
+}
+
+function updateStats() {
+  $("atk").textContent = atk;
+  $("def").textContent = def;
+  $("playerBar").style.width = `${Math.min(100, 30 + (atk + def) * 1.4)}%`;
+}
+
+function activateRainbow(r, c) {
+  if (busy) return;
+
+  const targetAnimal = pickAnimalOnBoard();
+
+  if (!targetAnimal) {
+    board[r][c] = null;
+    dropAndFill();
+    render();
+    ensurePlayable();
+    return;
+  }
+
+  const cells = [{ r, c }];
+
+  for (let row = 0; row < N; row += 1) {
+    for (let col = 0; col < N; col += 1) {
+      const tile = board[row][col];
+
+      if (tile && tile.animal === targetAnimal.id) {
+        cells.push({ r: row, c: col });
+      }
+    }
+  }
+
+  floatText(`${targetAnimal.icon} 全消`);
+  resolveMatches(cells);
+}
+
+function pickAnimalOnBoard() {
+  const candidates = [];
+
+  for (const animal of animals) {
+    const exists = board.some((row) => {
+      return row.some((tile) => tile && tile.animal === animal.id);
+    });
+
+    if (exists) {
+      candidates.push(animal);
+    }
+  }
+
+  if (candidates.length === 0) return null;
+
+  return candidates[rand(candidates.length)];
+}
+
+function activatePaint(r, c) {
+  if (busy) return;
+
+  board[r][c] = null;
+  dropAndFill();
+  render();
+
+  if (time > 10) {
+    $("boardWrap").classList.add("gray");
+  }
+
+  ensurePlayable();
+}
+
+function activateBossPower(r, c) {
+  if (busy) return;
+
+  board[r][c] = null;
+  dropAndFill();
+
+  const normalCells = [];
+
+  for (let row = 0; row < N; row += 1) {
+    for (let col = 0; col < N; col += 1) {
+      const tile = board[row][col];
+
+      if (tile.special === "normal") {
+        normalCells.push({ r: row, c: col });
+      }
+    }
+  }
+
+  const count = 3 + rand(4);
+
+  for (let i = 0; i < count && normalCells.length > 0; i += 1) {
+    const index = rand(normalCells.length);
+    const cell = normalCells.splice(index, 1)[0];
+    board[cell.r][cell.c].special = "bossed";
+  }
+
+  render();
+  floatText("BOSS!");
+  ensurePlayable();
+}
+
+function activateHint(r, c) {
+  if (busy) return;
+
+  board[r][c] = null;
+  dropAndFill();
+  clearHint();
+
+  const moves = findAllMoves();
+
+  if (moves.length > 0) {
+    const keys = new Set();
+
+    for (const move of moves) {
+      keys.add(cellKey(move.a.r, move.a.c));
+      keys.add(cellKey(move.b.r, move.b.c));
+    }
+
+    hintCells = Array.from(keys).map((key) => {
+      const [row, col] = key.split(",").map(Number);
+      return { r: row, c: col };
+    });
+
+    $("msg").textContent = `找到 ${moves.length} 個可移動組合`;
+    render();
+    setTimeout(clearHint, 4500);
+  } else {
+    $("msg").textContent = "目前沒有可消除步驟，已洗牌";
+    shuffleBoard();
+  }
+}
+
+function clearHint() {
+  hintCells = [];
+
+  document.querySelectorAll(".hintMove").forEach((tile) => {
+    tile.classList.remove("hintMove");
+  });
+}
+
+function findMove() {
+  return findAllMoves()[0] || null;
+}
+
+function findAllMoves() {
+  const moves = [];
+
+  for (let r = 0; r < N; r += 1) {
+    for (let c = 0; c < N; c += 1) {
+      const directions = [
+        [1, 0],
+        [0, 1]
+      ];
+
+      for (const [dr, dc] of directions) {
+        const nr = r + dr;
+        const nc = c + dc;
+
+        if (!isInside(nr, nc)) continue;
+
+        swapForCheck(r, c, nr, nc);
+        const canMatch = findMatches().length > 0;
+        swapForCheck(r, c, nr, nc);
+
+        if (canMatch) {
+          moves.push({
+            a: { r, c },
+            b: { r: nr, c: nc }
+          });
+        }
+      }
+    }
+  }
+
+  return moves;
+}
+
+function swapForCheck(r1, c1, r2, c2) {
+  const temp = board[r1][c1];
+  board[r1][c1] = board[r2][c2];
+  board[r2][c2] = temp;
+}
+
+function ensurePlayable() {
+  if (findMove()) return;
+
+  $("msg").textContent = "沒有可移動組合，整盤重新掉落";
+
+  setTimeout(() => {
+    makeBoard();
+  }, 350);
+}
+
+function shuffleBoard() {
+  makeBoard();
+}
+
+function endGame() {
+  clearInterval(timerId);
+
+  $("resultText").innerHTML = `
+    一般模式完成<br>
+    ATK：${atk}<br>
+    DEF：${def}<br>
+    總分：${atk + def}
+  `;
+
+  $("over").classList.remove("hidden");
+}
+
+function floatText(text) {
+  const textEl = document.createElement("div");
+  textEl.className = "comboText";
+  textEl.textContent = text;
+
+  document.querySelector(".phone").appendChild(textEl);
+
+  setTimeout(() => {
+    textEl.remove();
+  }, 750);
+}
+
+function toggleSound() {
+  floatText("♪");
+}
+
+function wait(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+</script>
+</body>
+</html>
